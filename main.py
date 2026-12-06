@@ -180,6 +180,10 @@ def main():
                     "June":10000,
                     "July":10000,
                     "August":10000,
+                    "September":10000,
+                    "October":10000,
+                    "November":10000,
+                    "December":10000,
                 },
                 'workers': 0
             }
