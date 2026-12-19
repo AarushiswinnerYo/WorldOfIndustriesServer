@@ -90,6 +90,9 @@ def main():
     @app.route('/testing')
     def testingPage():
         return render_template("test.html")
+    @app.route('/about')
+    def aboutGame():
+        return render_template("about.html")
     @app.route('/register', methods=['POST'])
     def my_form_post():
         mail = request.form['email']
