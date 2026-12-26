@@ -45,6 +45,19 @@
 .tier-2 { background: #1e3a8a; color: #93c5fd; border: 1px solid #2563eb; } /* Blue */
 .tier-3 { background: #4c1d95; color: #d8b4fe; border: 1px solid #7c3aed; } /* Purple */
         .actions { display: flex; gap: 10px; margin-top: 12px; }
+
+        .pagination {
+    display: flex; justify-content: center; align-items: center;
+    gap: 8px; margin-top: 18px; flex-wrap: wrap;
+}
+.page-btn {
+    padding: 7px 12px; border-radius: 6px; text-decoration: none;
+    background: #0f111a; color: #e2e8f0; border: 1px solid #334155;
+    font-size: 0.85rem; font-weight: 600;
+}
+.page-btn:hover { background: #334155; }
+.page-btn.active { background: #6366f1; border-color: #6366f1; color: white; }
+.page-btn.disabled { opacity: 0.4; pointer-events: none; }
     </style>
 </head>
 <body>
@@ -56,22 +69,54 @@
     {% endif %}
 
     <div class="card">
-        <h2>Add / Update Product Recipe</h2>
-        <form method="POST" action="{{ url_for('add_recipe') }}">
-            <div class="grid">
-                <div>
-                    <label>Product Name (Document _id)</label>
-                    <input type="text" name="product_name" placeholder="e.g. Electric Motor" required>
-                </div>
-                <div>
-                    <label>Tier</label>
-                    <select name="tier" required>
-                        <option value="Tier 1">Tier 1</option>
-                        <option value="Tier 2">Tier 2</option>
-                        <option value="Tier 3">Tier 3</option>
-                    </select>
-                </div>
-            </div>
+        <h2>Stored Recipes ({{ total_recipes }})</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tier</th>
+                    <th>Product Name (_id)</th>
+                    <th>Requirements</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recipes %}
+                <tr>
+                    <td><span class="badge {{ r.tier|lower|replace(' ', '-') }}">{{ r.tier }}</span></td>
+                    <td><strong>{{ r._id }}</strong></td>
+                    <td>
+                        {% for req in r.requirements %}
+                            {{ req.item }} ({{ req.amount }}){% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('delete_recipe', recipe_id=r._id) }}" style="margin:0;">
+                            <input type="hidden" name="page" value="{{ page }}">
+                            <button type="submit" class="btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" style="color:#94a3b8;">No recipes in MongoDB yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            <a class="page-btn {% if page <= 1 %}disabled{% endif %}"
+               href="{{ url_for('recipes_page', page=page-1) }}">Prev</a>
+
+            {% for p in range(1, total_pages + 1) %}
+                <a class="page-btn {% if p == page %}active{% endif %}"
+                   href="{{ url_for('recipes_page', page=p) }}">{{ p }}</a>
+            {% endfor %}
+
+            <a class="page-btn {% if page >= total_pages %}disabled{% endif %}"
+               href="{{ url_for('recipes_page', page=page+1) }}">Next</a>
+        </div>
+        {% endif %}
+    </div>
 
             <label>Requirements &amp; Amounts</label>
             <div id="req-container">
@@ -83,13 +128,13 @@
                                 <option value="{{ mat }}">{{ mat }}</option>
                             {% endfor %}
                         </optgroup>
-                        {% if recipes %}
-                        <optgroup label="Existing Products">
-                            {% for r in recipes %}
-                                <option value="{{ r._id }}">{{ r._id }} ({{ r.tier }})</option>
-                            {% endfor %}
-                        </optgroup>
-                        {% endif %}
+                        {% if all_recipes %}
+<optgroup label="Existing Products">
+    {% for r in all_recipes %}
+        <option value="{{ r._id }}">{{ r._id }} ({{ r.tier }})</option>
+    {% endfor %}
+</optgroup>
+{% endif %}
                     </select>
                     <input type="number" name="req_amount[]" placeholder="Amount" min="1" required>
                     <button type="button" class="btn-danger" onclick="removeRow(this)">X</button>

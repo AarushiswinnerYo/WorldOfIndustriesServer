@@ -1,3 +1,4 @@
+import math
 from flask import request, redirect, url_for, render_template
 
 RAW_MATERIALS = [
@@ -17,6 +18,8 @@ RAW_MATERIALS = [
     "Copper",
     "Plastic",
 ]
+
+PER_PAGE = 10
 
 
 # --- Database Helper Functions ---
@@ -40,12 +43,25 @@ def remove_recipe(recipes_col, recipe_id):
 # --- Route Handler Functions ---
 
 def render_recipes_page(recipes_col):
-    recipes = get_all_recipes(recipes_col)
+    all_recipes = get_all_recipes(recipes_col)
+    total_recipes = len(all_recipes)
+    total_pages = max(1, math.ceil(total_recipes / PER_PAGE))
+
+    page = request.args.get("page", 1, type=int)
+    page = max(1, min(page, total_pages))
+
+    start = (page - 1) * PER_PAGE
+    paginated_recipes = all_recipes[start : start + PER_PAGE]
     msg = request.args.get("msg")
+
     return render_template(
         "recipes.html",
-        recipes=recipes,
+        recipes=paginated_recipes,
+        all_recipes=all_recipes,
         raw_materials=RAW_MATERIALS,
+        page=page,
+        total_pages=total_pages,
+        total_recipes=total_recipes,
         msg=msg,
     )
 
@@ -70,5 +86,6 @@ def handle_add_recipe(recipes_col):
 
 
 def handle_delete_recipe(recipes_col, recipe_id):
+    page = request.form.get("page", 1, type=int)
     remove_recipe(recipes_col, recipe_id)
-    return redirect(url_for("recipes_page", msg=f"Deleted '{recipe_id}'."))
+    return redirect(url_for("recipes_page", page=page, msg=f"Deleted '{recipe_id}'."))
