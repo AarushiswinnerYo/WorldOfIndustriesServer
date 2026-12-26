@@ -1,4 +1,4 @@
-from flask import request, redirect, url_for, flash, render_template
+from flask import request, redirect, url_for, render_template
 
 
 # --- Database Helper Functions ---
@@ -23,7 +23,8 @@ def remove_recipe(recipes_col, recipe_id):
 
 def render_recipes_page(recipes_col):
     recipes = get_all_recipes(recipes_col)
-    return render_template("recipes.html", recipes=recipes)
+    msg = request.args.get("msg")
+    return render_template("recipes.html", recipes=recipes, msg=msg)
 
 
 def handle_add_recipe(recipes_col):
@@ -39,15 +40,12 @@ def handle_add_recipe(recipes_col):
     ]
 
     if not product_name or not requirements:
-        flash("Product name and at least one valid requirement are required.")
-        return redirect(url_for("recipes_page"))
+        return redirect(url_for("recipes_page", msg="Product name and at least one valid requirement are required."))
 
     upsert_recipe(recipes_col, product_name, tier, requirements)
-    flash(f"Saved '{product_name}' to MongoDB.")
-    return redirect(url_for("recipes_page"))
+    return redirect(url_for("recipes_page", msg=f"Saved '{product_name}' to MongoDB."))
 
 
 def handle_delete_recipe(recipes_col, recipe_id):
     remove_recipe(recipes_col, recipe_id)
-    flash(f"Deleted '{recipe_id}'.")
-    return redirect(url_for("recipes_page"))
+    return redirect(url_for("recipes_page", msg=f"Deleted '{recipe_id}'."))
