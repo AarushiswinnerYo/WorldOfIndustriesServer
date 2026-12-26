@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MongoDB Recipe Manager</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #0f111a; color: #e2e8f0; margin: 0; padding: 24px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1, h2 { color: #f8fafc; margin-top: 0; }
+        .card {
+            background: #1a1d2e; border: 1px solid #2d324d; border-radius: 10px;
+            padding: 20px; margin-bottom: 24px;
+        }
+        .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 14px; }
+        label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; }
+        input, select {
+            width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #334155;
+            background: #0f111a; color: #f8fafc; font-size: 0.95rem;
+        }
+        .req-row { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; margin-bottom: 10px; }
+        button {
+            padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer;
+            font-weight: 600; font-size: 0.9rem;
+        }
+        .btn-primary { background: #6366f1; color: white; }
+        .btn-primary:hover { background: #4f46e5; }
+        .btn-secondary { background: #334155; color: #e2e8f0; }
+        .btn-secondary:hover { background: #475569; }
+        .btn-danger { background: #dc2626; color: white; padding: 6px 10px; font-size: 0.8rem; }
+        .btn-danger:hover { background: #b91c1c; }
+        .flash {
+            padding: 12px 16px; border-radius: 6px; margin-bottom: 16px;
+            background: #1e293b; border-left: 4px solid #6366f1;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #2d324d; }
+        th { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
+        .badge {
+            display: inline-block; padding: 3px 8px; border-radius: 4px;
+            font-size: 0.78rem; font-weight: 600; background: #312e81; color: #c7d2fe;
+        }
+        .actions { display: flex; gap: 10px; margin-top: 12px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>MongoDB Recipe Manager</h1>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="card">
+        <h2>Add / Update Product Recipe</h2>
+        <form method="POST" action="{{ url_for('add_recipe') }}">
+            <div class="grid">
+                <div>
+                    <label>Product Name (Document _id)</label>
+                    <input type="text" name="product_name" placeholder="e.g. Electric Motor" required>
+                </div>
+                <div>
+                    <label>Tier</label>
+                    <select name="tier" required>
+                        <option value="Tier 1">Tier 1</option>
+                        <option value="Tier 2">Tier 2</option>
+                        <option value="Tier 3">Tier 3</option>
+                    </select>
+                </div>
+            </div>
+
+            <label>Requirements &amp; Amounts</label>
+            <div id="req-container">
+                <div class="req-row">
+                    <input type="text" name="req_name[]" placeholder="Material or Product (e.g. Copper Coil)" required>
+                    <input type="number" name="req_amount[]" placeholder="Amount" min="1" required>
+                    <button type="button" class="btn-danger" onclick="removeRow(this)">X</button>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="button" class="btn-secondary" onclick="addRow()">+ Add Requirement</button>
+                <button type="submit" class="btn-primary">Save to MongoDB</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Stored Recipes ({{ recipes|length }})</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tier</th>
+                    <th>Product Name (_id)</th>
+                    <th>Requirements</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recipes %}
+                <tr>
+                    <td><span class="badge">{{ r.tier }}</span></td>
+                    <td><strong>{{ r._id }}</strong></td>
+                    <td>
+                        {% for req in r.requirements %}
+                            {{ req.item }} ({{ req.amount }}){% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('delete_recipe', recipe_id=r._id) }}" style="margin:0;">
+                            <button type="submit" class="btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" style="color:#94a3b8;">No recipes in MongoDB yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function addRow() {
+    const container = document.getElementById('req-container');
+    const row = document.createElement('div');
+    row.className = 'req-row';
+    row.innerHTML = `
+        <input type="text" name="req_name[]" placeholder="Material or Product" required>
+        <input type="number" name="req_amount[]" placeholder="Amount" min="1" required>
+        <button type="button" class="btn-danger" onclick="removeRow(this)">X</button>
+    `;
+    container.appendChild(row);
+}
+
+function removeRow(btn) {
+    const container = document.getElementById('req-container');
+    if (container.children.length > 1) {
+        btn.parentElement.remove();
+    }
+}
+</script>
+</body>
+</html>

@@ -13,6 +13,11 @@ import verEmails
 import requests
 import os
 import mailer
+from recipes_manager import (
+    render_recipes_page,
+    handle_add_recipe,
+    handle_delete_recipe,
+)
 
 cluster=os.getenv("MDB_CLUST")
 client=MongoClient(cluster)
@@ -24,7 +29,7 @@ counts=dbCount.Count
 temp=db.temp
 result=[]
 correspondingEmails=[]
-
+recipes_col = client["Users"]["rawMaterialsToRecipes"]
 
 app = Flask(__name__)
 f=Fernet(os.getenv("FERNET_KEY").encode())
@@ -60,6 +65,19 @@ def main():
     @app.route('/register')
     def my_form():
         return render_template('register.html')
+    @app.route("/recipes", methods=["GET"])
+    def recipes_page():
+        return render_recipes_page(recipes_col)
+
+
+    @app.route("/recipes/add", methods=["POST"])
+    def add_recipe():
+        return handle_add_recipe(recipes_col)
+
+
+    @app.route("/recipes/delete/<path:recipe_id>", methods=["POST"])
+    def delete_recipe(recipe_id):
+        return handle_delete_recipe(recipes_col, recipe_id)
     @app.route('/new')
     def count():
         red=request.args.get('red')
