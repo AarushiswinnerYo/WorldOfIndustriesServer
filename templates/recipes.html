@@ -38,9 +38,12 @@
         th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #2d324d; }
         th { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
         .badge {
-            display: inline-block; padding: 3px 8px; border-radius: 4px;
-            font-size: 0.78rem; font-weight: 600; background: #312e81; color: #c7d2fe;
-        }
+    display: inline-block; padding: 3px 8px; border-radius: 4px;
+    font-size: 0.78rem; font-weight: 600;
+}
+.tier-1 { background: #064e3b; color: #6ee7b7; border: 1px solid #059669; } /* Green */
+.tier-2 { background: #1e3a8a; color: #93c5fd; border: 1px solid #2563eb; } /* Blue */
+.tier-3 { background: #4c1d95; color: #d8b4fe; border: 1px solid #7c3aed; } /* Purple */
         .actions { display: flex; gap: 10px; margin-top: 12px; }
     </style>
 </head>
@@ -114,7 +117,7 @@
             <tbody>
                 {% for r in recipes %}
                 <tr>
-                    <td><span class="badge">{{ r.tier }}</span></td>
+                    <td><span class="badge {{ r.tier|lower|replace(' ', '-') }}">{{ r.tier }}</span></td>
                     <td><strong>{{ r._id }}</strong></td>
                     <td>
                         {% for req in r.requirements %}
