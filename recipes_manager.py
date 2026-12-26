@@ -1,5 +1,23 @@
 from flask import request, redirect, url_for, render_template
 
+RAW_MATERIALS = [
+    "Wood",
+    "Steel Type 1",
+    "Steel Type 2",
+    "Steel Type 3",
+    "Cotton",
+    "Wool",
+    "Silk",
+    "Bamboo",
+    "Tomato",
+    "Onion",
+    "Potato",
+    "Iron",
+    "Tungsten",
+    "Copper",
+    "Plastic",
+]
+
 
 # --- Database Helper Functions ---
 
@@ -24,7 +42,12 @@ def remove_recipe(recipes_col, recipe_id):
 def render_recipes_page(recipes_col):
     recipes = get_all_recipes(recipes_col)
     msg = request.args.get("msg")
-    return render_template("recipes.html", recipes=recipes, msg=msg)
+    return render_template(
+        "recipes.html",
+        recipes=recipes,
+        raw_materials=RAW_MATERIALS,
+        msg=msg,
+    )
 
 
 def handle_add_recipe(recipes_col):

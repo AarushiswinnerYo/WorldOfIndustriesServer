@@ -73,7 +73,21 @@
             <label>Requirements &amp; Amounts</label>
             <div id="req-container">
                 <div class="req-row">
-                    <input type="text" name="req_name[]" placeholder="Material or Product (e.g. Copper Coil)" required>
+                    <select name="req_name[]" required>
+                        <option value="" disabled selected>Select material or product...</option>
+                        <optgroup label="Raw Materials">
+                            {% for mat in raw_materials %}
+                                <option value="{{ mat }}">{{ mat }}</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% if recipes %}
+                        <optgroup label="Existing Products">
+                            {% for r in recipes %}
+                                <option value="{{ r._id }}">{{ r._id }} ({{ r.tier }})</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% endif %}
+                    </select>
                     <input type="number" name="req_amount[]" placeholder="Amount" min="1" required>
                     <button type="button" class="btn-danger" onclick="removeRow(this)">X</button>
                 </div>
@@ -124,14 +138,11 @@
 <script>
 function addRow() {
     const container = document.getElementById('req-container');
-    const row = document.createElement('div');
-    row.className = 'req-row';
-    row.innerHTML = `
-        <input type="text" name="req_name[]" placeholder="Material or Product" required>
-        <input type="number" name="req_amount[]" placeholder="Amount" min="1" required>
-        <button type="button" class="btn-danger" onclick="removeRow(this)">X</button>
-    `;
-    container.appendChild(row);
+    const firstRow = container.querySelector('.req-row');
+    const newRow = firstRow.cloneNode(true);
+    newRow.querySelector('select').selectedIndex = 0;
+    newRow.querySelector('input[type="number"]').value = '';
+    container.appendChild(newRow);
 }
 
 function removeRow(btn) {
