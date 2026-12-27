@@ -13,20 +13,6 @@ import verEmails
 import requests
 import os
 import mailer
-from recipes_manager import (
-    render_recipes_page,
-    handle_add_recipe,
-    handle_delete_recipe,
-)
-from prices_manager import (
-    render_prices_page,
-    handle_save_price,
-    handle_delete_price,
-    render_edit_prices_page,
-    handle_update_price,
-    render_auto_prices_page,
-    handle_auto_update_prices,
-)
 
 cluster=os.getenv("MDB_CLUST")
 client=MongoClient(cluster)
