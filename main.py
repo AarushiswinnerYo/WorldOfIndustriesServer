@@ -35,6 +35,7 @@ temp=db.temp
 result=[]
 correspondingEmails=[]
 recipes_col = client["Users"]["rawMaterialsToRecipes"]
+price_col = client["Users"]["Price"]
 
 app = Flask(__name__)
 f=Fernet(os.getenv("FERNET_KEY").encode())
