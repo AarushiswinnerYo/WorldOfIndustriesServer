@@ -24,6 +24,8 @@ from prices_manager import (
     handle_delete_price,
     render_edit_prices_page,
     handle_update_price,
+    render_auto_prices_page,
+    handle_auto_update_prices,
 )
 
 cluster=os.getenv("MDB_CLUST")
@@ -183,7 +185,14 @@ def main():
     @app.route('/veri')
     def veri():
         return render_template("veri.html", enc=request.args.get('enc'), user=request.args.get('user'))
-    
+    @app.route("/prices/auto", methods=["GET"])
+    def auto_prices_page():
+        return render_auto_prices_page(price_col)
+
+
+    @app.route("/prices/auto/update", methods=["POST"])
+    def auto_update_prices():
+        return handle_auto_update_prices(recipes_col, price_col)
     @app.route('/veri', methods=['POST'])
     def veriPost():
         user=request.form['user']
