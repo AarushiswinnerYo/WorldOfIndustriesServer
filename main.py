@@ -18,6 +18,11 @@ from recipes_manager import (
     handle_add_recipe,
     handle_delete_recipe,
 )
+from prices_manager import (
+    render_prices_page,
+    handle_save_price,
+    handle_delete_price,
+)
 
 cluster=os.getenv("MDB_CLUST")
 client=MongoClient(cluster)
@@ -111,6 +116,19 @@ def main():
     @app.route('/about')
     def aboutGame():
         return render_template("about.html")
+    @app.route("/prices", methods=["GET"])
+    def prices_page():
+        return render_prices_page(recipes_col, price_col)
+
+
+    @app.route("/prices/save", methods=["POST"])
+    def save_price():
+        return handle_save_price(price_col)
+
+
+    @app.route("/prices/delete/<path:product_name>", methods=["POST"])
+    def delete_price(product_name):
+        return handle_delete_price(price_col, product_name)
     @app.route('/register', methods=['POST'])
     def my_form_post():
         mail = request.form['email']
