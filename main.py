@@ -38,8 +38,6 @@ counts=dbCount.Count
 temp=db.temp
 result=[]
 correspondingEmails=[]
-recipes_col = client["Users"]["rawMaterialsToRecipes"]
-price_col = client["Users"]["Price"]
 
 app = Flask(__name__)
 f=Fernet(os.getenv("FERNET_KEY").encode())
@@ -75,19 +73,7 @@ def main():
     @app.route('/register')
     def my_form():
         return render_template('register.html')
-    @app.route("/recipes", methods=["GET"])
-    def recipes_page():
-        return render_recipes_page(recipes_col)
 
-
-    @app.route("/recipes/add", methods=["POST"])
-    def add_recipe():
-        return handle_add_recipe(recipes_col)
-
-
-    @app.route("/recipes/delete/<path:recipe_id>", methods=["POST"])
-    def delete_recipe(recipe_id):
-        return handle_delete_recipe(recipes_col, recipe_id)
     @app.route('/new')
     def count():
         red=request.args.get('red')
@@ -121,23 +107,6 @@ def main():
     @app.route('/about')
     def aboutGame():
         return render_template("about.html")
-    @app.route("/prices", methods=["GET"])
-    def prices_page():
-        return render_prices_page(recipes_col, price_col)
-    @app.route("/prices/save", methods=["POST"])
-    def save_price():
-        return handle_save_price(price_col)
-    @app.route("/prices/delete/<path:product_name>", methods=["POST"])
-    def delete_price(product_name):
-        return handle_delete_price(price_col, product_name)
-    @app.route("/prices/edit", methods=["GET"])
-    def edit_prices_page():
-        return render_edit_prices_page(recipes_col, price_col)
-
-
-    @app.route("/prices/update/<path:product_name>", methods=["POST"])
-    def update_price(product_name):
-        return handle_update_price(price_col, product_name)
     @app.route('/register', methods=['POST'])
     def my_form_post():
         mail = request.form['email']
@@ -185,14 +154,6 @@ def main():
     @app.route('/veri')
     def veri():
         return render_template("veri.html", enc=request.args.get('enc'), user=request.args.get('user'))
-    @app.route("/prices/auto", methods=["GET"])
-    def auto_prices_page():
-        return render_auto_prices_page(price_col)
-
-
-    @app.route("/prices/auto/update", methods=["POST"])
-    def auto_update_prices():
-        return handle_auto_update_prices(recipes_col, price_col)
     @app.route('/veri', methods=['POST'])
     def veriPost():
         user=request.form['user']
