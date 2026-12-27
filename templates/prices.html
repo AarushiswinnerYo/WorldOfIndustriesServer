@@ -68,11 +68,15 @@
                 <div>
                     <label>Recipe</label>
                     <select name="product_name" required>
-                        <option value="" disabled selected>Select a recipe...</option>
-                        {% for r in recipes %}
-                            <option value="{{ r._id }}">{{ r._id }} ({{ r.tier }})</option>
-                        {% endfor %}
-                    </select>
+    {% if recipes %}
+        <option value="" disabled selected>Select a recipe ({{ recipes|length }} left)...</option>
+        {% for r in recipes %}
+            <option value="{{ r._id }}">{{ r._id }} ({{ r.tier }})</option>
+        {% endfor %}
+    {% else %}
+        <option value="" disabled selected>All recipes are priced!</option>
+    {% endif %}
+</select>
                 </div>
                 <div>
                     <label>Crafting Price</label>

@@ -43,7 +43,11 @@ def render_prices_page(recipes_col, price_col):
     tier_map = {r["_id"]: r.get("tier", "Tier 1") for r in recipes}
 
     crafting_doc, sell_doc = get_price_docs(price_col)
-    all_priced_names = sorted(set(crafting_doc.keys()) | set(sell_doc.keys()))
+    priced_set = set(crafting_doc.keys()) | set(sell_doc.keys())
+    all_priced_names = sorted(priced_set)
+
+    # Only show recipes that don't have prices yet
+    remaining_recipes = [r for r in recipes if r["_id"] not in priced_set]
 
     priced_items = [
         {
@@ -58,11 +62,10 @@ def render_prices_page(recipes_col, price_col):
     msg = request.args.get("msg")
     return render_template(
         "prices.html",
-        recipes=recipes,
+        recipes=remaining_recipes,
         priced_items=priced_items,
         msg=msg,
     )
-
 
 def handle_save_price(price_col):
     product_name = request.form.get("product_name", "").strip()
