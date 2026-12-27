@@ -22,6 +22,8 @@ from prices_manager import (
     render_prices_page,
     handle_save_price,
     handle_delete_price,
+    render_edit_prices_page,
+    handle_update_price,
 )
 
 cluster=os.getenv("MDB_CLUST")
@@ -120,16 +122,20 @@ def main():
     @app.route("/prices", methods=["GET"])
     def prices_page():
         return render_prices_page(recipes_col, price_col)
-
-
     @app.route("/prices/save", methods=["POST"])
     def save_price():
         return handle_save_price(price_col)
-
-
     @app.route("/prices/delete/<path:product_name>", methods=["POST"])
     def delete_price(product_name):
         return handle_delete_price(price_col, product_name)
+    @app.route("/prices/edit", methods=["GET"])
+    def edit_prices_page():
+        return render_edit_prices_page(recipes_col, price_col)
+
+
+    @app.route("/prices/update/<path:product_name>", methods=["POST"])
+    def update_price(product_name):
+        return handle_update_price(price_col, product_name)
     @app.route('/register', methods=['POST'])
     def my_form_post():
         mail = request.form['email']

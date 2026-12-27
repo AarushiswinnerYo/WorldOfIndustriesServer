@@ -78,6 +78,40 @@ def handle_save_price(price_col):
     upsert_prices(price_col, product_name, int(crafting_raw), int(selling_raw))
     return redirect(url_for("prices_page", msg=f"Saved prices for '{product_name}' in Price collection."))
 
+def render_edit_prices_page(recipes_col, price_col):
+    recipes = list(recipes_col.find().sort([("tier", 1), ("_id", 1)]))
+    tier_map = {r["_id"]: r.get("tier", "Tier 1") for r in recipes}
+
+    crafting_doc, sell_doc = get_price_docs(price_col)
+    all_priced_names = sorted(set(crafting_doc.keys()) | set(sell_doc.keys()))
+
+    priced_items = [
+        {
+            "name": name,
+            "tier": tier_map.get(name, ""),
+            "crafting_price": crafting_doc.get(name, 0),
+            "selling_price": sell_doc.get(name, 0),
+        }
+        for name in all_priced_names
+    ]
+
+    msg = request.args.get("msg")
+    return render_template(
+        "edit_prices.html",
+        priced_items=priced_items,
+        msg=msg,
+    )
+
+
+def handle_update_price(price_col, product_name):
+    crafting_raw = request.form.get("crafting_price", "").strip()
+    selling_raw = request.form.get("selling_price", "").strip()
+
+    if not crafting_raw.isdigit() or not selling_raw.isdigit():
+        return redirect(url_for("edit_prices_page", msg=f"Invalid price values for '{product_name}'."))
+
+    upsert_prices(price_col, product_name, int(crafting_raw), int(selling_raw))
+    return redirect(url_for("edit_prices_page", msg=f"Updated prices for '{product_name}'."))
 
 def handle_delete_price(price_col, product_name):
     remove_prices(price_col, product_name)
