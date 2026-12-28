@@ -17,7 +17,7 @@ def send(typeOfMail, email, user, code=0):
      payload = {
           "sender": {
                "name": "World of Industries Verification",
-               "email": "verify@mail.woi.winnerworld.qzz.io"
+               "email": "verify@woi.winnerworld.qzz.io"
       },
            "to": [
                 {
