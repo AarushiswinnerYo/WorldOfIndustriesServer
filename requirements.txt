@@ -3,3 +3,5 @@ gunicorn
 pymongo
 requests
 cryptography
+google-auth-oauthlib
+python-dotenv   
