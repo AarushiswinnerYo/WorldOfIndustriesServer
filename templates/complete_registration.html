@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head><title>Complete Registration</title></head>
+<body>
+  <h2>Almost done!</h2>
+  <p>Verified Google email: <strong>{{ email }}</strong></p>
+
+  {% if error %}
+    <p style="color: red;">{{ error }}</p>
+  {% endif %}
+
+  <form method="POST" action="/complete-registration">
+    <label for="user">Choose a Username:</label>
+    <input type="text" name="user" id="user" required><br><br>
+
+    <label for="passwd">Choose a Password:</label>
+    <input type="password" name="passwd" id="passwd" required><br><br>
+
+    <button type="submit">Create Account</button>
+  </form>
+</body>
+</html>
