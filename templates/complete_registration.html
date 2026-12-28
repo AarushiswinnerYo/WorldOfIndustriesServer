@@ -1,22 +1,80 @@
 <!DOCTYPE html>
 <html>
-<head><title>Complete Registration</title></head>
+<head>
+    <title>World Of Industries - Complete Registration</title>
+    <link rel="icon" href="https://aarushiswinner.qzz.io/woiLogo.png">
+    <link rel="stylesheet" href="https://aarushiswinner.qzz.io/woiStyle.css">
+    <meta property="og:title" content="World Of Industries Registration">
+    <meta property="og:url" content="https://worldofindustries.qzz.io/">
+    <meta property="og:image" content="https://aarushiswinner.qzz.io/woiLogo.png">
+    <meta property="og:image:width" content="500">
+    <meta property="og:image:height" content="500">
+    <meta property="og:description" content="Register for the World Of Industries game and embark on an epic journey!">
+</head>
+
+<style>
+    body {
+        height: 95%;
+        display: flex;
+        justify-content: center;
+        min-height: 75vh;
+        align-items: center;
+    }
+    .textBox {
+        padding: 2vh;
+        border-radius: 15px;
+        border: 2px solid white;
+        text-align: center;
+        background-color: black;
+    }
+    .custom-but button:hover {
+        transition: .3s ease;
+        border-radius: 15px;
+        font-size: 16px;
+        background-color: #0a0a0a;
+    }
+    .error-msg {
+        color: #ff4d4d;
+        margin-bottom: 10px;
+    }
+</style>
+
 <body>
-  <h2>Almost done!</h2>
-  <p>Verified Google email: <strong>{{ email }}</strong></p>
+<form method="POST" action="/complete-registration">
+    <div class="pageCent">
+        <div class="page">
+            <img src="https://aarushiswinner.qzz.io/woiLogo.png" style="height: 150px; margin-bottom: 15px; border-radius: 15px;">
+            <div class="textBox">
+                <p style="margin-top: 0;">Verified Email: <strong>{{ email }}</strong></p>
 
-  {% if error %}
-    <p style="color: red;">{{ error }}</p>
-  {% endif %}
+                {% if error %}
+                    <p class="error-msg">{{ error }}</p>
+                {% endif %}
 
-  <form method="POST" action="/complete-registration">
-    <label for="user">Choose a Username:</label>
-    <input type="text" name="user" id="user" required><br><br>
+                Username: &emsp13;
+                <input type="text" name="user" class="custom-input" required>
+                <br>PIN (4 digits): &emsp13;
+                <input
+                    type="password"
+                    name="passwd"
+                    class="custom-input"
+                    inputmode="numeric"
+                    pattern="[0-9]{4}"
+                    minlength="4"
+                    maxlength="4"
+                    title="PIN must be exactly 4 digits"
+                    required
+                ><br>
 
-    <label for="passwd">Choose a Password:</label>
-    <input type="password" name="passwd" id="passwd" required><br><br>
-
-    <button type="submit">Create Account</button>
-  </form>
+                <div class="custom-but">
+                    <button type="submit" style="margin-top: 25px; border: 2px solid white; border-radius: 15px;">Complete Registration!</button>
+                </div>
+                <div class="custom-but">
+                    <button type="button" onclick="window.location.href='/logout'" style="margin-top: 15px; border: 2px solid white; border-radius: 15px;">Use Different Account</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
 </body>
 </html>
