@@ -1,5 +1,6 @@
 import os
 import random
+import re
 import time
 from threading import Thread
 
@@ -10,7 +11,9 @@ from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from google_auth_oauthlib.flow import Flow
 from pymongo import MongoClient
+from pymongo.errors import DuplicateKeyError
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import check_password_hash, generate_password_hash
 
 import mailer
 import verCodes
@@ -34,7 +37,6 @@ correspondingEmails = []
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 app.permanent_session_lifetime = 3600
-# Ensures _external=True uses https:// behind a proxy (Render, Railway, Nginx, etc.)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 SCOPES = ["openid", "https://www.googleapis.com/auth/userinfo.email"]
@@ -63,39 +65,115 @@ def _build_flow(code_verifier: str | None = None) -> Flow:
     return flow
 
 
+def username_exists(user: str) -> bool:
+    existing = usernames.find_one(
+        {"_id": {"$regex": f"^{re.escape(user)}$", "$options": "i"}},
+        {"_id": 1},
+    )
+    if existing:
+        return True
+
+    user_lower = user.lower()
+    if any(u.lower() == user_lower for u in verCodes.verPend.keys()):
+        return True
+
+    return False
+
+
 def create_default_user_doc(user: str, passwd: str) -> dict:
+    hashed_passwd = generate_password_hash(passwd)
     return {
         "_id": f"{user}",
-        f"{user}": passwd,
+        f"{user}": hashed_passwd,
         "wood": 50,
         "steel": {"type1": 0, "type2": 0, "type3": 0},
-        "consumables": {"cotton": 0, "wool": 0, "silk": 0, "bamboo": 0, "tomato": 0, "onion": 0},
+        "consumables": {
+            "cotton": 0,
+            "wool": 0,
+            "silk": 0,
+            "bamboo": 0,
+            "tomato": 0,
+            "onion": 0,
+        },
         "metal": {"iron": 0, "tungsten": 0, "copper": 0},
         "plastic": 0,
         "money": 10000,
         "group": "None",
         "recipes": {
-            "Wooden Planks": 0, "Wood Pulp": 0, "Paper": 0, "Bamboo Poles": 0,
-            "Cotton Fabric": 0, "Woolen Yarn": 0, "Silk Cloth": 0, "Iron Nails": 0,
-            "Iron Ingot": 0, "Copper Wire": 0, "Copper Coil": 0, "Plastic Casing": 0,
-            "Plastic Pipes": 0, "Tungsten Filament": 0, "Steel Beam": 0, "Steel Sheet": 0,
-            "High-Grade Alloy": 0, "Potato Chips": 0, "Tomato Sauce": 0, "Vegetable Stew": 0,
-            "Insulated Cable": 0, "Wooden Chair": 0, "Bamboo Table": 0, "Cotton T-Shirt": 0,
-            "Winter Sweater": 0, "Luxury Dress": 0, "Notebook": 0, "Light Bulb": 0,
-            "Kitchen Knife": 0, "Cooking Pot": 0, "Power Tool": 0, "Cardboard Box": 0,
-            "Silk Bedding": 0, "Wool Blanket": 0, "Plumbing Kit": 0, "Metal Shelving": 0,
-            "Electric Fan": 0, "Packaged Meal": 0, "Gourmet Pasta Sauce": 0, "Alloy Wrench": 0,
-            "Electric Motor": 0, "Reinforced Frame": 0, "Industrial Drill": 0, "Smart Appliance": 0,
-            "Heavy Machinery": 0, "Dining Set": 0, "Designer Wardrobe": 0, "Office Desk Setup": 0,
-            "Commercial Kitchen Kit": 0, "HVAC Unit": 0, "Portable Generator": 0,
-            "Automated Conveyor": 0, "Luxury Bedroom Suite": 0, "Catering Food Pack": 0,
-            "Industrial Water Pump": 0, "Workshop Toolset": 0, "High-Intensity Floodlight": 0,
-            "Precision Lathe": 0, "Modular Prefab Cabin": 0, "Automated Factory Line": 0,
+            "Wooden Planks": 0,
+            "Wood Pulp": 0,
+            "Paper": 0,
+            "Bamboo Poles": 0,
+            "Cotton Fabric": 0,
+            "Woolen Yarn": 0,
+            "Silk Cloth": 0,
+            "Iron Nails": 0,
+            "Iron Ingot": 0,
+            "Copper Wire": 0,
+            "Copper Coil": 0,
+            "Plastic Casing": 0,
+            "Plastic Pipes": 0,
+            "Tungsten Filament": 0,
+            "Steel Beam": 0,
+            "Steel Sheet": 0,
+            "High-Grade Alloy": 0,
+            "Potato Chips": 0,
+            "Tomato Sauce": 0,
+            "Vegetable Stew": 0,
+            "Insulated Cable": 0,
+            "Wooden Chair": 0,
+            "Bamboo Table": 0,
+            "Cotton T-Shirt": 0,
+            "Winter Sweater": 0,
+            "Luxury Dress": 0,
+            "Notebook": 0,
+            "Light Bulb": 0,
+            "Kitchen Knife": 0,
+            "Cooking Pot": 0,
+            "Power Tool": 0,
+            "Cardboard Box": 0,
+            "Silk Bedding": 0,
+            "Wool Blanket": 0,
+            "Plumbing Kit": 0,
+            "Metal Shelving": 0,
+            "Electric Fan": 0,
+            "Packaged Meal": 0,
+            "Gourmet Pasta Sauce": 0,
+            "Alloy Wrench": 0,
+            "Electric Motor": 0,
+            "Reinforced Frame": 0,
+            "Industrial Drill": 0,
+            "Smart Appliance": 0,
+            "Heavy Machinery": 0,
+            "Dining Set": 0,
+            "Designer Wardrobe": 0,
+            "Office Desk Setup": 0,
+            "Commercial Kitchen Kit": 0,
+            "HVAC Unit": 0,
+            "Portable Generator": 0,
+            "Automated Conveyor": 0,
+            "Luxury Bedroom Suite": 0,
+            "Catering Food Pack": 0,
+            "Industrial Water Pump": 0,
+            "Workshop Toolset": 0,
+            "High-Intensity Floodlight": 0,
+            "Precision Lathe": 0,
+            "Modular Prefab Cabin": 0,
+            "Automated Factory Line": 0,
         },
         "valuations": {
-            "January": 10000, "February": 10000, "March": 10000, "April": 10000,
-            "May": 10000, "June": 10000, "July": 10000, "August": 10000,
-            "September": 10000, "October": 10000, "November": 10000, "December": 10000,
+            "January": 10000,
+            "February": 10000,
+            "March": 10000,
+            "April": 10000,
+            "May": 10000,
+            "June": 10000,
+            "July": 10000,
+            "August": 10000,
+            "September": 10000,
+            "October": 10000,
+            "November": 10000,
+            "December": 10000,
         },
         "workers": 0,
     }
@@ -163,15 +241,12 @@ def main():
         session["email"] = email
         session["user_id"] = id_info["sub"]
 
-        # Check if this email already exists in db.mails (via correspondingEmails)
         if email in correspondingEmails:
-            # Find the matching username from the parallel list
             idx = correspondingEmails.index(email)
             existing_user = result[idx]
             session["username"] = existing_user
             return render_template("registerAgainEmail.html", user=existing_user)
 
-        # New email: send user to pick a username & password
         return redirect(url_for("complete_registration"))
 
     @app.route("/complete-registration", methods=["GET", "POST"])
@@ -184,23 +259,36 @@ def main():
             user = request.form["user"].strip()
             passwd = request.form["passwd"]
 
-            if user in result:
-                return render_template("complete_registration.html", email=email, error="Username already exists.")
+            if not user:
+                return render_template(
+                    "complete_registration.html",
+                    email=email,
+                    error="Username cannot be empty.",
+                )
+            if username_exists(user):
+                return render_template(
+                    "complete_registration.html",
+                    email=email,
+                    error="Username is already taken.",
+                )
             if email in correspondingEmails:
                 return render_template("registerAgainEmail.html", user=user)
 
-            # Encrypt in the exact format db.mails expects: {enc_user: enc_email}
+            try:
+                usernames.insert_one(create_default_user_doc(user, passwd))
+            except DuplicateKeyError:
+                return render_template(
+                    "complete_registration.html",
+                    email=email,
+                    error="Username is already taken.",
+                )
+
             enc_user = f.encrypt(user.encode("utf-8")).decode()
             enc_email = f.encrypt(email.encode("utf-8")).decode()
-
             names.insert_one({enc_user: enc_email})
-            usernames.insert_one(create_default_user_doc(user, passwd))
 
-            # Update in-memory lists immediately so duplicate submissions are blocked right away
             result.append(user)
             correspondingEmails.append(email)
-
-            # Optional: send your existing registration success email
             mailer.send("regSuc", email, user)
 
             session["username"] = user
@@ -262,7 +350,7 @@ def main():
     @app.route("/register", methods=["POST"])
     def my_form_post():
         mail = request.form["email"].lower()
-        user = request.form["user"]
+        user = request.form["user"].strip()
         e = send(mail, user, "reg")
         if e["error"] == "Exist":
             return render_template("registerAgain.html", user=user)
@@ -282,7 +370,8 @@ def main():
             print("Message sent!")
 
         if typ == "reg":
-            if username in result:
+            username = username.strip()
+            if username_exists(username):
                 return {"error": "Exist"}
             elif senderAdd in correspondingEmails:
                 return {"error": "Email Exist"}
@@ -305,11 +394,15 @@ def main():
 
     @app.route("/veri")
     def veri():
-        return render_template("veri.html", enc=request.args.get("enc"), user=request.args.get("user"))
+        return render_template(
+            "veri.html",
+            enc=request.args.get("enc"),
+            user=request.args.get("user"),
+        )
 
     @app.route("/veri", methods=["POST"])
     def veriPost():
-        user = request.form["user"]
+        user = request.form["user"].strip()
         code = int(request.form["code"])
         passwd = request.form["passwd"]
         x = verCodes.verPend
@@ -319,9 +412,13 @@ def main():
                 writeVer.write(f"verPend={x}")
             d = temp.find_one({f"{usern}": {"$exists": True}})
             mail = f.decrypt(d[usern]).decode("utf-8")
-            send(mail, user, "codeVerd")
 
-            usernames.insert_one(create_default_user_doc(user, passwd))
+            try:
+                usernames.insert_one(create_default_user_doc(user, passwd))
+            except DuplicateKeyError:
+                return render_template("registerAgain.html", user=user)
+
+            send(mail, user, "codeVerd")
             names.insert_one(d)
             temp.delete_one(d)
             return render_template("veried.html", user=user.title())
