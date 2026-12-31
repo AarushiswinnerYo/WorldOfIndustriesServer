@@ -6,7 +6,8 @@ from threading import Thread
 
 from cryptography.fernet import Fernet
 from dotenv import load_dotenv
-from flask import Flask, abort, redirect, render_template, request, session, url_for
+from flask import Flask, abort, redirect, render_template, request, session, url_for, jsonify
+
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from google_auth_oauthlib.flow import Flow
@@ -29,7 +30,7 @@ names = db.mails  # Stores {encrypted_username: encrypted_email}
 dbCount = client.WebView
 counts = dbCount.Count
 temp = db.temp
-
+flet_auth_sessions = {}
 result = []
 correspondingEmails = []
 
@@ -198,10 +199,12 @@ def refreshList():
 
 def main():
     global app
-
-    # --- Google OAuth Routes ---
     @app.route("/login")
     def login():
+        flet_token = request.args.get("flet_token")
+        if flet_token:
+            session["flet_token"] = flet_token
+
         flow = _build_flow()
         authorization_url, state = flow.authorization_url(
             access_type="offline",
@@ -211,7 +214,6 @@ def main():
         session["oauth_state"] = state
         session["code_verifier"] = flow.code_verifier
         return redirect(authorization_url)
-
     @app.route("/callback")
     def callback():
         if "oauth_state" not in session:
@@ -240,6 +242,21 @@ def main():
         session.permanent = True
         session["email"] = email
         session["user_id"] = id_info["sub"]
+        flet_token = session.get("flet_token")
+        if flet_token:
+            if email in correspondingEmails:
+                session.pop("flet_token", None)
+                idx = correspondingEmails.index(email)
+                existing_user = result[idx]
+                flet_auth_sessions[flet_token] = {
+                    "status": "ready",
+                    "email": email,
+                    "username": existing_user,
+                }
+                return "<h2>Google sign-in complete!</h2><p>You can close this tab and return to the app.</p>"
+
+            # New user: keep flet_token in session and send them to finish registration
+            return redirect(url_for("complete_registration"))
 
         if email in correspondingEmails:
             idx = correspondingEmails.index(email)
@@ -248,6 +265,14 @@ def main():
             return render_template("registerAgainEmail.html", user=existing_user)
 
         return redirect(url_for("complete_registration"))
+    @app.route("/flet-auth-status")
+    def flet_auth_status():
+        token = request.args.get("token", "")
+        data = flet_auth_sessions.pop(token, None)
+        if data:
+            return jsonify(data)
+        return jsonify({"status": "pending"})
+
 
     @app.route("/complete-registration", methods=["GET", "POST"])
     def complete_registration():
@@ -292,6 +317,17 @@ def main():
             mailer.send("regSuc", email, user)
 
             session["username"] = user
+
+            # If this registration started from the Flet app, notify it now
+            flet_token = session.pop("flet_token", None)
+            if flet_token:
+                flet_auth_sessions[flet_token] = {
+                    "status": "ready",
+                    "email": email,
+                    "username": user,
+                }
+                return "<h2>Registration complete!</h2><p>You can close this tab and return to the app.</p>"
+
             return render_template("veried.html", user=user.title())
 
         return render_template("complete_registration.html", email=email)
