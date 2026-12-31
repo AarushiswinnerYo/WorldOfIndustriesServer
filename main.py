@@ -214,6 +214,7 @@ def main():
         session["oauth_state"] = state
         session["code_verifier"] = flow.code_verifier
         return redirect(authorization_url)
+
     @app.route("/callback")
     def callback():
         if "oauth_state" not in session:
