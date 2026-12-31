@@ -196,7 +196,19 @@ def refreshList():
         correspondingEmails = l
         time.sleep(1)
 
-
+def find_user_by_email(target_email: str) -> str | None:
+    target = target_email.strip().lower()
+    for doc in names.find():
+        for k, v in doc.items():
+            if k in ("_id", "e") or not isinstance(v, str):
+                continue
+            try:
+                decrypted_email = f.decrypt(v.encode("utf-8")).decode().strip().lower()
+                if decrypted_email == target:
+                    return f.decrypt(k.encode("utf-8")).decode()
+            except Exception:
+                continue
+    return None
 def main():
     global app
     @app.route("/login")
@@ -239,16 +251,17 @@ def main():
         except Exception as e:
             abort(500, description=f"ID token verification failed: {e}")
 
-        email = id_info["email"].lower()
+        email = id_info["email"].strip().lower()
         session.permanent = True
         session["email"] = email
         session["user_id"] = id_info["sub"]
+
+        existing_user = find_user_by_email(email)
         flet_token = session.get("flet_token")
+
         if flet_token:
-            if email in correspondingEmails:
+            if existing_user:
                 session.pop("flet_token", None)
-                idx = correspondingEmails.index(email)
-                existing_user = result[idx]
                 flet_auth_sessions[flet_token] = {
                     "status": "ready",
                     "email": email,
@@ -256,12 +269,10 @@ def main():
                 }
                 return "<h2>Google sign-in complete!</h2><p>You can close this tab and return to the app.</p>"
 
-            # New user: keep flet_token in session and send them to finish registration
             return redirect(url_for("complete_registration"))
 
-        if email in correspondingEmails:
-            idx = correspondingEmails.index(email)
-            existing_user = result[idx]
+        # Normal web flow
+        if existing_user:
             session["username"] = existing_user
             return render_template("registerAgainEmail.html", user=existing_user)
 
@@ -291,13 +302,19 @@ def main():
                     email=email,
                     error="Username cannot be empty.",
                 )
+            if not re.fullmatch(r"\d{4}", passwd):
+                return render_template(
+                    "complete_registration.html",
+                    email=email,
+                    error="PIN must be exactly 4 digits.",
+                )
             if username_exists(user):
                 return render_template(
                     "complete_registration.html",
                     email=email,
                     error="Username is already taken.",
                 )
-            if email in correspondingEmails:
+            if find_user_by_email(email):
                 return render_template("registerAgainEmail.html", user=user)
 
             try:
@@ -319,7 +336,6 @@ def main():
 
             session["username"] = user
 
-            # If this registration started from the Flet app, notify it now
             flet_token = session.pop("flet_token", None)
             if flet_token:
                 flet_auth_sessions[flet_token] = {
